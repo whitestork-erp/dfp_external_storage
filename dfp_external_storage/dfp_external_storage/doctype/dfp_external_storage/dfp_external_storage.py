@@ -349,6 +349,9 @@ class DFPExternalStorageFile(File):
 		super(DFPExternalStorageFile, self).__init__(*args, **kwargs)
 
 	def before_validate(self):
+		# Frappe v16 runs File.validate_attachment_change() (permission and
+		# protected-file checks on moved/changed attachments) from before_validate.
+		super(DFPExternalStorageFile, self).before_validate()
 		self.dfp_file_url_is_s3_location_check_if_s3_data_is_not_defined()
 
 	@property
@@ -716,7 +719,7 @@ def hook_file_before_save(doc, method):
 
 	if doc.dfp_external_storage_s3_key:
 		cache_key = f"{DFP_EXTERNAL_STORAGE_PUBLIC_CACHE_PREFIX}{doc.name}"
-		frappe.cache().delete_value(cache_key)
+		frappe.cache.delete_value(cache_key)
 		doc.file_url = doc._remote_file_local_path_get()
 
 
@@ -772,7 +775,7 @@ def file(name:str, file:str):
 
 	cache_key = f"{DFP_EXTERNAL_STORAGE_PUBLIC_CACHE_PREFIX}{name}"
 
-	response_values = frappe.cache().get_value(cache_key)
+	response_values = frappe.cache.get_value(cache_key)
 	if not response_values:
 		try:
 			doc = frappe.get_doc("File", name)
@@ -812,7 +815,7 @@ def file(name:str, file:str):
 		response_values["status"] = 200
 
 		if doc.dfp_is_cacheable():
-			frappe.cache().set_value(key=cache_key,
+			frappe.cache.set_value(key=cache_key,
 				val=response_values,
 				expires_in_sec=doc.dfp_external_storage_doc.setting_cache_expiration_secs)
 
